@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnóstico de tu mascota</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 760px; padding: 24px 18px 60px; line-height: 1.45; }
+    h1 { margin: 0 0 4px; }
+    .sub { margin: 0 0 20px; opacity: 0.8; }
+    .fila { display: grid; grid-template-columns: 2.2em 1fr; gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+    .icono { font-size: 1.4em; line-height: 1.2; }
+    .fila h2 { margin: 0; font-size: 1.05rem; }
+    .fila p { margin: 2px 0 0; }
+    .que-hacer { opacity: 0.85; font-size: 0.95rem; }
+    .vista { display: flex; gap: 18px; align-items: center; margin: 8px 0 4px; }
+    .vista > div { width: 120px; }
+    .vista svg { width: 100%; height: auto; display: block; }
+    .caras { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0 4px; }
+    .caras figure { margin: 0; width: 96px; text-align: center; font-size: 0.9rem; }
+    .caras svg { width: 100%; height: auto; display: block; }
+    /* Dormida cierra los ojos, como la mascota en vivo (mascota.css). */
+    .caras .cara-dormida .ojo { transform-box: fill-box; transform-origin: center; transform: scaleY(0.12); }
+    ul { margin: 4px 0 0; padding-left: 1.2em; }
+    button { font: inherit; padding: 0.35em 0.9em; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+    pre { white-space: pre-wrap; padding: 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 8%, transparent); }
+  </style>
+</head>
+<body>
+  <h1>Diagnóstico de tu mascota</h1>
+  <p class="sub">Revisa tu personaje y lo que tu navegador puede hacer. ✅ listo · ⚠️ funciona con límites · ❌ no disponible · ⏳ comprobando</p>
+  <div id="filas"></div>
+  <h2>Resumen para copiar</h2>
+  <p class="que-hacer">Si algo falla, copia esto y pégalo en el chat del taller o a tu IA.</p>
+  <pre id="resumen">Comprobando…</pre>
+
+  <script src="personaje/personaje.js"></script>
+  <script src="mascota/nucleo.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const filas = document.getElementById("filas");
+      const resultados = {};
+
+      function fila(id, titulo) {
+        const f = document.createElement("div");
+        f.className = "fila";
+        f.id = "fila-" + id;
+        f.innerHTML = '<div class="icono">⏳</div><div><h2></h2><p class="detalle">Comprobando…</p><p class="que-hacer"></p></div>';
+        f.querySelector("h2").textContent = titulo;
+        filas.append(f);
+        poner(id, "⏳", "Comprobando…", "");
+        return f;
+      }
+      function poner(id, icono, detalle, queHacer) {
+        const f = document.getElementById("fila-" + id);
+        if (!f) return;
+        f.querySelector(".icono").textContent = icono;
+        f.querySelector(".detalle").textContent = detalle;
+        f.querySelector(".que-hacer").textContent = queHacer || "";
+        resultados[id] = `${icono} ${f.querySelector("h2").textContent}: ${detalle}`;
+        actualizarResumen();
+      }
+      function actualizarResumen() {
+        const lineas = [`Navegador: ${navigator.userAgent}`, `Página: ${location.protocol}//… · contexto seguro: ${window.isSecureContext ? "sí" : "no"}`];
+        for (const id of Object.keys(resultados)) lineas.push(resultados[id]);
+        document.getElementById("resumen").textContent = lineas.join("\n");
+      }
+
+      // 1. Personaje ------------------------------------------------------------
+      // El mismo que dibuja index.html: personaje/personaje.js o, si ese todavía es
+      // el ejemplo, el que montaste en este navegador con montar.html.
+      let montado = null;
+      try {
+        montado = JSON.parse(localStorage.getItem("mascota:personaje-montado"));
+      } catch (e) {
+        montado = null;
+      }
+      const delArchivo = typeof PERSONAJE !== "undefined" ? PERSONAJE : null;
+      const { personaje: P, origen } = Nucleo.elegirPersonaje(delArchivo, montado);
+      const deDonde = origen === "navegador" ? "montado en este navegador con montar.html" : "de personaje/personaje.js";
+
+      const fPersonaje = fila("personaje", "Tu personaje");
+      if (!P) {
+        poner("personaje", "❌", "No se cargó personaje.js.", "Casi siempre es un error de sintaxis: una coma o comilla de más. Vuelve a descargarlo en montar.html, o pídele a tu IA que lo revise.");
+      } else {
+        const r = Nucleo.validarPersonaje(P);
+        const icono = r.errores.length ? "❌" : r.avisos.length ? "⚠️" : "✅";
+        const detalle = r.errores.length ? `${r.errores.length} error(es) que hay que arreglar.` : r.avisos.length ? "Funciona, con avisos." : `${P.nombre} está listo.`;
+        const otro = origen === "archivo" && montado && !Nucleo.esEjemplo(delArchivo) ? ` En este navegador también montaste a ${montado.nombre}, pero manda personaje.js.` : "";
+        poner("personaje", icono, `${detalle} (${deDonde})`, otro.trim());
+        const lista = document.createElement("ul");
+        for (const t of [...r.errores.map((e) => "❌ " + e), ...r.avisos.map((a) => "⚠️ " + a)]) {
+          const li = document.createElement("li");
+          li.textContent = t;
+          lista.append(li);
+        }
+        if (lista.children.length) fPersonaje.querySelector(".que-hacer").after(lista);
+        if (P.dibujo && P.dibujo.svg) {
+          const svg = Nucleo.prepararSvg(P.dibujo.svg, document);
+          if (svg) {
+            Nucleo.mostrarEstado(svg, null); // la cara normal: sin las partes de otros estados
+            const vista = document.createElement("div");
+            vista.className = "vista";
+            const caja = document.createElement("div");
+            caja.append(svg);
+            const partes = ["ojo", "boca", "cuerpo", "mueve"].map((c) => `${c}: ${svg.querySelectorAll("." + c).length}`).join(" · ");
+            const texto = document.createElement("p");
+            texto.textContent = `Partes encontradas → ${partes}`;
+            vista.append(caja, texto);
+            fPersonaje.lastElementChild.append(vista);
+          }
+        }
+      }
+
+      // 1b. ¿Es tuyo? El taller termina con un personaje inventado por la persona.
+      fila("propio", "¿Es tu personaje?");
+      if (!P) poner("propio", "❌", "No se cargó personaje.js.", "Arregla primero la fila de arriba.");
+      else if (Nucleo.esEjemplo(P))
+        poner("propio", "⚠️", `Todavía es ${P.nombre === "Brote" ? "Brote, el personaje de ejemplo" : "el dibujo de Brote, el ejemplo"}.`, "Monta el tuyo en montar.html con tu hoja de stickers (taller/GUIA.md).");
+      else if (P.nombre === "Brote") poner("propio", "⚠️", "El dibujo es nuevo, pero se sigue llamando Brote.", "Ponle su nombre (en montar.html o en personaje/personaje.js).");
+      else poner("propio", "✅", `${P.nombre} es tuyo.`, "");
+
+      // 1c. Sus caras --------------------------------------------------------------
+      const fCaras = fila("expresiones", "Sus caras");
+      if (!P) {
+        poner("expresiones", "❌", "No se cargó personaje.js.", "Arregla primero la fila de tu personaje.");
+      } else if (!(P.dibujo && P.dibujo.svg)) {
+        // Con stickers: una imagen por estado (las 7 primeras de la hoja).
+        const imgs = (P.dibujo && P.dibujo.imagenes) || {};
+        const tiene = Nucleo.ESTADOS_IMAGEN.filter((e) => typeof imgs[e] === "string" && imgs[e]);
+        const faltan = Nucleo.ESTADOS_IMAGEN.filter((e) => !tiene.includes(e));
+        poner(
+          "expresiones",
+          faltan.length ? "⚠️" : "✅",
+          faltan.length ? `Con stickers: le faltan ${faltan.join(", ")} (usa la normal en su lugar).` : "Con stickers: tiene las 7 caras.",
+          faltan.length ? "En montar.html elige un sticker para cada cara que falta." : ""
+        );
+        const caras = document.createElement("div");
+        caras.className = "caras";
+        for (const estado of tiene) {
+          const figura = document.createElement("figure");
+          const img = document.createElement("img");
+          img.src = imgs[estado];
+          img.alt = estado;
+          img.style.cssText = "width:100%;height:96px;object-fit:contain;display:block";
+          const pie = document.createElement("figcaption");
+          pie.textContent = estado;
+          figura.append(img, pie);
+          caras.append(figura);
+        }
+        if (caras.children.length) fCaras.lastElementChild.append(caras);
+      } else {
+        const { usados, desconocidos } = Nucleo.estadosDelDibujo(P.dibujo.svg);
+        const deSiempre = Nucleo.ESTADOS_DIBUJO.filter((e) => !usados.includes(e));
+        if (desconocidos.length) {
+          poner(
+            "expresiones",
+            "⚠️",
+            `Hay partes que nunca se van a ver: ${desconocidos.map((c) => `class="${c}"`).join(", ")}.`,
+            `Los estados se escriben así: ${Nucleo.ESTADOS_DIBUJO.join(", ")}. Por ejemplo si-feliz o no-dormida.`
+          );
+        } else if (!usados.length) {
+          poner("expresiones", "⚠️", "Todavía no tiene caras propias: usa las de siempre.", "Con tu hoja de stickers, montar.html le pone una cara a cada estado.");
+        } else {
+          poner(
+            "expresiones",
+            "✅",
+            `Tiene cara propia para: ${usados.join(", ")}.` + (deSiempre.length ? ` Con la de siempre: ${deSiempre.join(", ")}.` : ""),
+            ""
+          );
+        }
+        const caras = document.createElement("div");
+        caras.className = "caras";
+        for (const estado of [null, ...usados]) {
+          const svg = Nucleo.prepararSvg(P.dibujo.svg, document);
+          if (!svg) break;
+          const figura = document.createElement("figure");
+          figura.className = "cara-" + (estado || "normal");
+          const pie = document.createElement("figcaption");
+          pie.textContent = estado || "normal";
+          figura.append(Nucleo.mostrarEstado(svg, estado), pie);
+          caras.append(figura);
+        }
+        if (caras.children.length > 1) fCaras.lastElementChild.append(caras);
+      }
+
+      // 2. Dónde está abierta la página -----------------------------------------
+      fila("pagina", "Cómo abriste la página");
+      const archivo = location.protocol === "file:";
+      poner(
+        "pagina",
+        window.isSecureContext ? "✅" : "⚠️",
+        `${archivo ? "Como archivo (doble clic)" : "Desde un servidor (" + location.host + ")"} · contexto seguro: ${window.isSecureContext ? "sí" : "no"}`,
+        window.isSecureContext ? "" : "Algunas funciones (flotar, avisos del sistema) piden contexto seguro. Abre la página con un servidor local o publícala (mira taller/INSTALACION.md)."
+      );
+
+      // 3. Memoria ---------------------------------------------------------------
+      fila("memoria", "Memoria (recuerda cosas al recargar)");
+      try {
+        localStorage.setItem("mascota:diagnostico", "1");
+        const ok = localStorage.getItem("mascota:diagnostico") === "1";
+        localStorage.removeItem("mascota:diagnostico");
+        poner("memoria", ok ? "✅" : "❌", ok ? "Puede guardar." : "No guardó lo que escribió.", ok ? "" : "¿Estás en una ventana privada? Usa una normal.");
+      } catch (e) {
+        poner("memoria", "❌", `No puede guardar (${e.name}).`, "¿Estás en una ventana privada? Usa una normal.");
+      }
+
+      // 4. Sonido ----------------------------------------------------------------
+      const fSonido = fila("sonido", "Sonido");
+      const Contexto = window.AudioContext || window.webkitAudioContext;
+      if (!Contexto) poner("sonido", "❌", "Este navegador no puede sintetizar sonido.", "");
+      else {
+        poner("sonido", "✅", "Puede sonar (después de un clic tuyo: así lo exigen los navegadores).", "");
+        const b = document.createElement("button");
+        b.textContent = "Probar sonido";
+        b.addEventListener("click", () => {
+          const a = new Contexto();
+          const o = a.createOscillator();
+          const g = a.createGain();
+          g.gain.value = 0.15;
+          o.frequency.value = 660;
+          o.connect(g).connect(a.destination);
+          o.start();
+          o.stop(a.currentTime + 0.25);
+        });
+        fSonido.lastElementChild.append(b);
+      }
+
+      // 5. Voz -------------------------------------------------------------------
+      fila("voz", "Hablar en voz alta (receta: voz)");
+      if (!("speechSynthesis" in window)) poner("voz", "❌", "No tiene voz sintetizada.", "La receta de voz no va a funcionar aquí; elige otra.");
+      else {
+        let listo = false;
+        const revisar = (final) => {
+          const voces = speechSynthesis.getVoices();
+          if (!voces.length && !final) return;
+          if (listo) return;
+          listo = true;
+          const es = voces.filter((v) => /^es/i.test(v.lang));
+          if (!voces.length) poner("voz", "⏳", "No pude confirmar las voces (el navegador no las cargó todavía).", "Recarga la página; si sigue igual, la receta de voz igual puede intentarlo.");
+          else poner("voz", es.length ? "✅" : "⚠️", `${voces.length} voces, ${es.length} en español.`, es.length ? "" : "No hay voz en español instalada: hablará con acento de otro idioma.");
+        };
+        speechSynthesis.addEventListener("voiceschanged", () => revisar(false));
+        revisar(false);
+        setTimeout(() => revisar(true), 2500);
+      }
+
+      // 6. Flotar ----------------------------------------------------------------
+      fila("flotar", "Flotar encima de otras ventanas");
+      if (!("documentPictureInPicture" in window)) poner("flotar", "❌", "Este navegador no tiene ventana flotante.", "Funciona en Chrome o Edge (versión 116 o más) y Firefox 151 o más. En Safari no existe.");
+      else poner("flotar", window.isSecureContext ? "✅" : "⚠️", window.isSecureContext ? "Disponible: busca el botón 🪟 Flotar." : "Existe, pero pide contexto seguro.", window.isSecureContext ? "" : "Ábrela con un servidor local (mira taller/INSTALACION.md).");
+
+      // 7. Avisos del sistema ----------------------------------------------------
+      fila("avisos", "Avisos del sistema (para ir más allá, no se usan en el taller)");
+      if (!("Notification" in window)) poner("avisos", "❌", "No tiene avisos del sistema.", "Usa el aviso dentro de la página y el sonido.");
+      else poner("avisos", window.isSecureContext ? "⚠️" : "❌", `Permiso actual: ${Notification.permission}.`, "Aunque des permiso, tu sistema operativo puede silenciarlos (modo concentración, no molestar). Por eso el aviso principal es el de la página.");
+
+      // 8. Escuchar --------------------------------------------------------------
+      fila("escuchar", "Escuchar tu voz (para ir más allá)");
+      const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+      poner("escuchar", Reconocimiento ? "⚠️" : "❌", Reconocimiento ? "Existe en este navegador (pide permiso de micrófono)." : "Este navegador no reconoce voz.", Reconocimiento ? "No todas las versiones lo traen igual: pruébalo antes de elegirlo." : "");
+
+      // 9. Internet para el clima ------------------------------------------------
+      fila("internet", "Internet para el clima (receta: clima)");
+      const corte = new AbortController();
+      const temporizador = setTimeout(() => corte.abort(), 6000);
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=4.61&longitude=-74.08&current=temperature_2m", { signal: corte.signal })
+        .then((r) => r.json())
+        .then((d) => poner("internet", d && d.current ? "✅" : "⚠️", d && d.current ? "Open-Meteo responde." : "Open-Meteo respondió algo raro.", ""))
+        .catch((e) => poner("internet", "❌", `No llegué a Open-Meteo (${e.name}).`, "Revisa la conexión. Si la red del lugar bloquea sitios, la receta de clima no va a funcionar."))
+        .finally(() => clearTimeout(temporizador));
+    })();
+  </script>
+</body>
+</html>

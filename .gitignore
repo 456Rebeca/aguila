@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+herramientas/aceptacion/node_modules/
+herramientas/aceptacion/resultados/
+.env
+*.key
+*.pem
+*.p12

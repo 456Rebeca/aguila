@@ -1,0 +1,39 @@
+name: pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    # Sólo en la plantilla. Los repositorios que se crean con "Use this template" heredan
+    # este archivo; ahí no corre (las pruebas se abren con doble clic en pruebas.html, o
+    # con node --test). Si quieres pruebas en la nube en tu copia, borra esta línea.
+    if: github.event.repository.is_template
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ["22", "lts/*"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Pruebas (sin instalar nada)
+        shell: bash
+        run: |
+          set -o pipefail
+          # TAP explícito: desde Node 23 el reporter por defecto es "spec" y no trae
+          # la línea "# tests N" que se cuenta abajo (con Node 26 daba 0 y la CI fallaba).
+          node --test --test-reporter=tap 2>&1 | tee salida.txt
+          total=$(sed -n 's/^# tests \([0-9]*\)$/\1/p' salida.txt)
+          echo "Pruebas encontradas: ${total:-0}"
+          # Cero pruebas no es verde: es que no se encontraron.
+          test "${total:-0}" -gt 0

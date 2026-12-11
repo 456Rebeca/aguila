@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monta tu mascota</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --fondo: #eef3f7; --tinta: #1f2a33; --tinta-suave: #4d5b66; --superficie: #ffffff;
+      --linea: #c9d4dd; --acento: #2f7d5b; --alerta: #b3261e;
+      color-scheme: light dark;
+      font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+      color: var(--tinta);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --fondo: #182128; --tinta: #e8eef2; --tinta-suave: #a9b7c1; --superficie: #24313b; --linea: #3c4c58; --acento: #7fd1a8; --alerta: #ffb4ab; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fondo); line-height: 1.5; }
+    main { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.9rem; }
+    h2 { margin: 0 0 .5rem; font-size: 1.25rem; }
+    section { background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; padding: 1.1rem 1.2rem; margin-top: 1rem; }
+    .nota { color: var(--tinta-suave); margin: .25rem 0; }
+    .soltar { display: block; border: 2px dashed var(--linea); border-radius: 14px; padding: 1.4rem; text-align: center; cursor: pointer; }
+    .soltar.encima { border-color: var(--acento); }
+    .soltar input { display: block; margin: .6rem auto 0; }
+    .stickers { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin-top: .8rem; }
+    .sticker, .cara { position: relative; border: 1px solid var(--linea); border-radius: 12px; padding: .35rem; text-align: center;
+      background-color: #fff; background-image: linear-gradient(45deg, #eef1f4 25%, transparent 25%, transparent 75%, #eef1f4 75%),
+      linear-gradient(45deg, #eef1f4 25%, transparent 25%, transparent 75%, #eef1f4 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+    .sticker canvas, .cara img { display: block; width: 100%; height: 110px; object-fit: contain; }
+    .numero { position: absolute; top: .2rem; left: .4rem; font-weight: 700; color: #1f2a33; }
+    .falta { color: var(--alerta); display: grid; place-items: center; height: 110px; font-weight: 700; }
+    .caras { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .6rem; }
+    .cara label { display: block; font-weight: 700; color: #1f2a33; }
+    .cara small { display: block; color: #4d5b66; min-height: 2.4em; }
+    .cara select { width: 100%; font: inherit; }
+    label.campo { display: block; font-weight: 700; margin-top: .8rem; }
+    label.campo span { font-weight: 400; color: var(--tinta-suave); }
+    input[type="text"], textarea { width: 100%; font: inherit; padding: .5rem .6rem; border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo); color: var(--tinta); }
+    textarea { min-height: 12rem; }
+    .revision { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .bien { color: var(--acento); }
+    .mal { color: var(--alerta); }
+    button, .boton { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: .65rem 1.1rem; cursor: pointer;
+      background: var(--acento); color: #fff; text-decoration: none; display: inline-block; margin: .3rem .4rem .3rem 0; }
+    button.secundario { background: transparent; color: var(--tinta); border: 1px solid var(--linea); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .vista { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+    .vista figure { margin: 0; width: 96px; text-align: center; font-size: .8rem; color: var(--tinta-suave); }
+    .vista img { width: 96px; height: 96px; object-fit: contain; }
+    [hidden] { display: none !important; }
+    @media (max-width: 640px) { .stickers { grid-template-columns: repeat(3, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Monta tu mascota</h1>
+    <p class="nota">Con tu hoja de stickers 5 × 3, tu ficha y tus frases del paso 1. Tu hoja no sale de tu
+      computador: se recorta aquí mismo, en el navegador.</p>
+    <p id="ya-montada" class="nota" hidden></p>
+
+    <section id="paso-hoja" aria-labelledby="t-hoja">
+      <h2 id="t-hoja">1 · Sube tu hoja de stickers</h2>
+      <label class="soltar" id="soltar">
+        Elige la imagen de tu hoja 5 × 3 (o arrástrala aquí)
+        <input type="file" id="archivo" accept="image/*">
+      </label>
+      <p id="estado-hoja" class="nota" role="status"></p>
+      <div id="stickers" class="stickers"></div>
+    </section>
+
+    <section id="paso-caras" aria-labelledby="t-caras" hidden>
+      <h2 id="t-caras">2 · Revisa sus caras</h2>
+      <p class="nota">Cada cara usa un sticker de tu hoja: los 7 primeros, en orden. Si tu IA los cambió de lugar, elige
+        el número correcto.</p>
+      <div id="caras" class="caras"></div>
+    </section>
+
+    <section id="paso-datos" aria-labelledby="t-datos" hidden>
+      <h2 id="t-datos">3 · Su ficha y sus frases</h2>
+      <label class="campo" for="paso1">Lo que te dejó el chat en el paso 1 <span>(pega todo junto: su FICHA y sus FRASES)</span></label>
+      <textarea id="paso1" spellcheck="false"></textarea>
+      <label class="campo" for="nombre">Su nombre</label>
+      <input type="text" id="nombre" maxlength="40" autocomplete="off">
+      <ul id="revision" class="revision" aria-live="polite"></ul>
+    </section>
+
+    <section id="paso-listo" aria-labelledby="t-listo" hidden>
+      <h2 id="t-listo">4 · Móntala</h2>
+      <button id="montar" type="button">✨ Montar mi mascota</button>
+      <p id="resultado" role="status"></p>
+      <div id="vista" class="vista"></div>
+      <p id="despues" hidden>
+        <a class="boton" href="index.html">Ver mi mascota →</a>
+        <button id="descargar" class="secundario" type="button">⬇️ Descargar personaje.js</button>
+      </p>
+      <p class="nota" id="nota-descarga" hidden>El archivo <strong>personaje.js</strong> es para tu carpeta del proyecto
+        (bloques 3 a 5): reemplaza <code>personaje/personaje.js</code> por él. Trae las imágenes adentro.</p>
+    </section>
+
+    <p><button id="quitar" class="secundario" type="button" hidden>Quitar mi mascota de este navegador</button></p>
+  </main>
+
+  <script src="mascota/nucleo.js"></script>
+  <script src="mascota/montaje.js"></script>
+  <script src="mascota/montar.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas</title>
+  <style>
+    :root { color-scheme: light dark; font-family: ui-rounded, "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 760px; padding: 24px 16px 48px; line-height: 1.45; }
+    h1 { margin: 0 0 4px; }
+    .ayuda { margin-top: 0; opacity: 0.8; }
+    #resumen { padding: 12px 16px; border-radius: 12px; font-size: 1.15rem; }
+    #resumen.bien { background: #d8f3e3; color: #14532d; }
+    #resumen.mal { background: #fde2df; color: #7f1d1d; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 8px 4px; border-bottom: 1px solid #8884; }
+    li p { margin: 4px 0 0 1.6em; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9rem; }
+    li.mal p { color: #b3261e; }
+    small { opacity: 0.7; }
+    #archivos { opacity: 0.8; font-size: 0.9rem; }
+    @media (prefers-color-scheme: dark) {
+      #resumen.bien { background: #173b2a; color: #bdf0d2; }
+      #resumen.mal { background: #4a1c19; color: #ffd7d2; }
+      li.mal p { color: #ffb4ab; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Pruebas de tu mascota</h1>
+  <p class="ayuda">Cada prueba comprueba una regla. Verde: se cumple. Rojo: dice qué esperaba y qué obtuvo.
+    Después de cada cambio, recarga esta página.</p>
+  <div id="resultados" aria-live="polite"><p>Cargando las pruebas…</p></div>
+
+  <!-- 1. El probador: siempre el primero -->
+  <script src="pruebas/probador.js"></script>
+
+  <!-- 2. Lo que se prueba: el núcleo y las funciones que tienen reglas -->
+  <script src="mascota/nucleo.js"></script>
+  <script src="funciones/conversar.js"></script>
+
+  <!-- 3. Las pruebas: un archivo por función, siempre al final -->
+  <script src="pruebas/ejemplo.prueba.js"></script>
+
+  <script>
+    if (window.Pruebas) Pruebas.correr();
+    else document.getElementById("resultados").textContent = "❌ No se cargó pruebas/probador.js: revisa la primera línea <script> de pruebas.html.";
+  </script>
+</body>
+</html>

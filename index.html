@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi mascota</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="mascota/mascota.css">
+</head>
+<body>
+  <main id="escenario" aria-label="La casa de tu mascota">
+    <p class="mensaje-flotando">Tu mascota está flotando en su ventanita. Ciérrala para traerla de vuelta.</p>
+  </main>
+
+  <div id="aviso" role="alert" hidden></div>
+  <div id="paneles"></div>
+  <nav id="barra" aria-label="Acciones de la mascota"></nav>
+
+  <!-- 1. Tu personaje: el archivo que más vas a cambiar -->
+  <script src="personaje/personaje.js"></script>
+
+  <!-- 2. La mascota: lógica y dibujo (no hace falta tocarlos) -->
+  <script src="mascota/nucleo.js"></script>
+  <script src="mascota/mascota.js"></script>
+
+  <!-- 3. Funciones: un archivo por función, una línea por archivo -->
+  <script src="funciones/pomodoro.js"></script>
+  <script src="funciones/flotar.js"></script>
+  <script src="funciones/conversar.js"></script>
+</body>
+</html>
