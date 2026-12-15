@@ -280,7 +280,11 @@ const MONTADA = {
   frases: Object.fromEntries(N.CATEGORIAS_FRASES.map((c) => [c, ["Hola"]])),
   dibujo: { imagenes: { normal: "data:image/png;base64,AAAA" } },
 };
-const BROTE = require("../personaje/personaje.js");
+const BROTE = {
+  nombre: "Brote",
+  frases: Object.fromEntries(N.CATEGORIAS_FRASES.map((c) => [c, ["Hola"]])),
+  dibujo: { svg: '<svg data-ejemplo viewBox="0 0 200 200"><g class="cuerpo"><circle class="ojo"/><path class="boca"/></g></svg>' },
+};
 
 test("elegirPersonaje: la mascota montada en este navegador reemplaza al ejemplo", () => {
   const { personaje, origen } = N.elegirPersonaje(BROTE, MONTADA);

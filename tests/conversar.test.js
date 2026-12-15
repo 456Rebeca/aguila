@@ -174,3 +174,119 @@ test("conversar: sin internet lo dice claro", async () => {
   assert.equal(r.ok, false);
   assert.match(r.mensaje, /internet/i);
 });
+
+// ── Memoria persistente y aprendizaje automático ────────────────────────────
+
+test("normalizarMemoria: migra recuerdos viejos de texto, clasifica y evita duplicados por tildes o signos", () => {
+  const m = copia(R.normalizarMemoria([
+    "  Estoy trabajando en el proyecto Águila  ",
+    { id: "r2", texto: "Estoy trabajando en el proyecto Aguila!", categoria: "proyecto" },
+    { texto: "Prefiero respuestas cortas", categoria: "preferencia" },
+    { texto: "Dato con categoría rara", categoria: "inventada" },
+    "",
+    null,
+  ]));
+  assert.equal(m.length, 3);
+  assert.equal(m[0].categoria, "proyecto");
+  assert.equal(m[1].categoria, "preferencia");
+  assert.equal(m[2].categoria, "personal");
+  assert.ok(m.every((r) => typeof r.id === "string" && r.id.length > 0));
+});
+
+test("fusionarRecuerdos: evita casi-duplicados y actualiza datos exclusivos como el nombre", () => {
+  const base = R.normalizarMemoria([
+    { id: "n1", texto: "El nombre de mi humano es Ana", categoria: "personal", actualizado: 100 },
+    { id: "p1", texto: "Trabaja en campaña digital de San Vicente", categoria: "proyecto", actualizado: 100 },
+  ]);
+  const res = copia(R.fusionarRecuerdos(base, [
+    { texto: "Trabaja en la campaña digital de San Vicente.", categoria: "proyecto" },
+    { texto: "El nombre de mi humano es Rebeca", categoria: "personal" },
+    { texto: "Tiene reunión de diseño el viernes", categoria: "compromiso" },
+  ], { ahora: 500 }));
+  assert.equal(res.recuerdos.length, 3);
+  assert.equal(res.agregados.length, 1);
+  assert.equal(res.agregados[0].categoria, "compromiso");
+  assert.equal(res.actualizados.length, 1);
+  assert.ok(res.recuerdos.some((r) => r.texto === "El nombre de mi humano es Rebeca"));
+  assert.ok(!res.recuerdos.some((r) => r.texto === "El nombre de mi humano es Ana"));
+});
+
+test("extraerRecuerdosLocales: reconoce datos personales, proyectos, preferencias y compromisos", () => {
+  const r1 = copia(R.extraerRecuerdosLocales("Me llamo Rebeca", []));
+  assert.equal(r1[0].categoria, "personal");
+  assert.match(r1[0].texto, /Rebeca/);
+
+  const r2 = copia(R.extraerRecuerdosLocales("Estoy trabajando en el catálogo digital de la funeraria", []));
+  assert.equal(r2[0].categoria, "proyecto");
+  assert.match(r2[0].texto, /catálogo digital/i);
+
+  const r3 = copia(R.extraerRecuerdosLocales("Prefiero explicaciones paso a paso y sin tecnicismos", []));
+  assert.equal(r3[0].categoria, "preferencia");
+  assert.match(r3[0].texto, /paso a paso/i);
+
+  const r4 = copia(R.extraerRecuerdosLocales("Tengo que entregar el informe el lunes a las 9", []));
+  assert.equal(r4[0].categoria, "compromiso");
+  assert.match(r4[0].texto, /informe el lunes/i);
+
+  const r5 = copia(R.extraerRecuerdosLocales("¿En qué proyecto estoy trabajando?", []));
+  assert.deepEqual(r5, []);
+});
+
+test("separarRecuerdosDeRespuesta y conversar: extraen etiquetas [[RECORDAR:...]] sin mostrarlas al usuario", async () => {
+  const bruto = "¡Qué buen plan! Te acompaño con eso.\n[[RECORDAR:proyecto|Prepara lanzamiento de campaña Águila]]\n[[RECORDAR:preferencia|Le gusta trabajar en bloques de 25 minutos]]";
+  const sep = copia(R.separarRecuerdosDeRespuesta(bruto));
+  assert.equal(sep.texto, "¡Qué buen plan! Te acompaño con eso.");
+  assert.deepEqual(sep.recuerdos, [
+    { categoria: "proyecto", texto: "Prepara lanzamiento de campaña Águila" },
+    { categoria: "preferencia", texto: "Le gusta trabajar en bloques de 25 minutos" },
+  ]);
+
+  const r = copia(await R.conversar({
+    historial: [{ role: "user", content: "Estoy preparando el lanzamiento" }],
+    personaje: GUISANTE,
+    clave: CLAVE,
+    fetch: fetchFalso({ estado: 200, cuerpo: { choices: [{ message: { content: bruto } }] } }),
+  }));
+  assert.equal(r.ok, true);
+  assert.equal(r.texto, "¡Qué buen plan! Te acompaño con eso.");
+  assert.equal(r.recuerdosAprendidos.length, 2);
+});
+
+test("seleccionarRecuerdosRelevantes y sistema: recuperan recuerdos estructurados priorizando lo relevante a la charla", () => {
+  const recuerdos = R.normalizarMemoria([
+    { id: "1", texto: "El nombre de mi humano es Rebeca", categoria: "personal", actualizado: 10 },
+    { id: "2", texto: "Le gusta el café sin azúcar", categoria: "preferencia", actualizado: 20 },
+    { id: "3", texto: "Proyecto web de Funeraria San Vicente", categoria: "proyecto", actualizado: 30 },
+    { id: "4", texto: "Entregar propuesta del sitio web el jueves", categoria: "compromiso", actualizado: 40 },
+  ]);
+  const top = copia(R.seleccionarRecuerdosRelevantes(recuerdos, "¿Cómo vamos con la propuesta del sitio web?", 2));
+  assert.equal(top.length, 2);
+  assert.ok(top.some((r) => /propuesta del sitio web/i.test(r.texto)));
+
+  const s = R.sistema(GUISANTE, recuerdos, "sitio web");
+  assert.match(s, /\[Proyecto\].*San Vicente/);
+  assert.match(s, /\[Compromiso\].*jueves/);
+  assert.match(s, /\[\[RECORDAR:/);
+});
+
+test("filtrarRecuerdos, editarRecuerdo y olvidarRecuerdo: permiten consultar, editar sin duplicar y olvidar", () => {
+  const base = R.normalizarMemoria([
+    { id: "a", texto: "Proyecto Águila en GitHub", categoria: "proyecto" },
+    { id: "b", texto: "Prefiere tono cercano", categoria: "preferencia" },
+  ]);
+  const filtrados = copia(R.filtrarRecuerdos(base, { texto: "aguila", categoria: "proyecto" }));
+  assert.equal(filtrados.length, 1);
+  assert.equal(filtrados[0].id, "a");
+
+  const editOk = copia(R.editarRecuerdo(base, "a", { texto: "Proyecto Águila v2", categoria: "proyecto" }, 900));
+  assert.equal(editOk.ok, true);
+  assert.equal(editOk.recuerdos[0].texto, "Proyecto Águila v2");
+
+  const editDup = copia(R.editarRecuerdo(base, "a", { texto: "prefiere tono cercano!", categoria: "preferencia" }, 900));
+  assert.equal(editDup.ok, false);
+  assert.match(editDup.error, /ya existe/i);
+
+  const sinA = copia(R.olvidarRecuerdo(base, "a"));
+  assert.equal(sinA.length, 1);
+  assert.equal(sinA[0].id, "b");
+});
