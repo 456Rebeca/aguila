@@ -17,6 +17,7 @@ mascota/mascota.js      dibujo, arrastre, burbuja, sueño y la API window.Mascot
 mascota/mascota.css     aspecto y animaciones
 funciones/*.js          una función por archivo (pomodoro.js es el ejemplo)
 funciones/conversar.js  el chat con la IA de Groq (la única que usa una clave)
+colaboradoras/          «Mi servicio» para colaboradoras de Zaeric (prototipo); se abre en colaboradoras.html
 montar.html             recorta la hoja de stickers y monta el personaje
 mascota/montaje.js      lógica pura del recorte y del montaje (tests/montaje.test.js)
 diagnostico.html        revisa el personaje y lo que puede el navegador

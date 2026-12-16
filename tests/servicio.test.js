@@ -1,4 +1,4 @@
-// Pruebas de las reglas de funciones/servicio.js: «Mi servicio», el modo de Vicente
+// Pruebas de las reglas de colaboradoras/servicio.js: «Mi servicio», el modo de Vicente
 // que acompaña a la colaboradora de Zaeric antes, durante y después de un servicio.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -10,7 +10,7 @@ function reglas() {
   let registrada = null;
   const ctx = { Mascota: { agregarFuncion: (f) => (registrada = f) }, console, Date, JSON, Math, encodeURIComponent };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../funciones/servicio.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../colaboradoras/servicio.js"), "utf8"), ctx);
   assert.ok(registrada, "servicio.js no se registró con Mascota.agregarFuncion");
   assert.equal(registrada.nombre, "servicio");
   return registrada.reglas;
