@@ -18,7 +18,7 @@ Trae sus 7 expresiones ilustradas en `personaje/personaje.js`: `normal`, `parpad
 | Flotar | Abre a Vicente en una ventanita encima de otras ventanas | Pulso el botón de flotar en la barra |
 | Conversar | Chat con la personalidad de Vicente usando Groq y tu clave local | Abro 🗣️ Conversar, pego mi clave de Groq y le escribo |
 | Memoria persistente y aprendizaje automático | Recuerda localmente (`localStorage`) datos sobre ti, proyectos, preferencias y compromisos; evita duplicados, recupera los relevantes en charlas futuras y permite consultar, editar y olvidar cada recuerdo | En 🗣️ Conversar: escribe un proyecto, preferencia o compromiso, recarga `index.html` y comprueba que aparece en **🧠 Memoria de Vicente** con opciones de buscar, filtrar, **Editar** y **Olvidar** |
-| Mi servicio (prototipo, datos simulados) | Acompaña a la colaboradora de Zaeric: servicios del día, «Cómo llegar», inicio y fin del traslado, consejos por etapa (borrador), indicaciones en voz alta, nota de voz con consentimiento y valoración de 1 a 5 | `index.html?hora=08:10` → 🚗 Mi servicio → «Inicié el traslado» cambia la etapa a *traslado*; «Terminé el traslado» muestra las estrellas |
+| Mi servicio (prototipo, datos simulados) | Acompaña a la colaboradora de Zaeric: servicios del día, «Cómo llegar», inicio y fin del traslado, consejos por etapa (borrador), indicaciones en voz alta, nota de voz con consentimiento y valoración de 1 a 5 | `colaboradoras.html?hora=08:10` (página aparte; `index.html` no cambia) → 🚗 Mi servicio → «Inicié el traslado» cambia la etapa a *traslado*; «Terminé el traslado» muestra las estrellas |
 
 ## Sus pruebas
 
