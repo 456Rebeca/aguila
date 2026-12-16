@@ -82,21 +82,22 @@ Mascota.agregarFuncion({
       return `Servicio de la factura ${s.factura}. Empieza a las ${s.inicio}. Destinos. ${destinos}.`;
     },
 
-    // Servicios inventados para el prototipo, en la fecha de hoy.
+    // Servicios inventados para el prototipo, en la fecha de hoy. Los destinos son lugares
+    // reales de la base de Zaeric (OpenStreetMap), con sus coordenadas.
     simulados(fecha) {
       return [
         {
           factura: "990101", fecha, inicio: "09:00", fin: "11:30", modalidad: "Carro",
           destinos: [
-            { nombre: "Parroquia Nuestra Señora de Belén", direccion: "Carrera 76 # 30A", municipio: "Medellín", hora: "09:30" },
-            { nombre: "Cementerio Campos de Paz", municipio: "Medellín", hora: "11:00" },
+            { nombre: "Iglesia de Nuestra Señora de Belén", direccion: "Carrera 77", municipio: "Medellín", hora: "09:30", lat: 6.232464, lon: -75.597452 },
+            { nombre: "Cementerio Campos de Paz", direccion: "Avenida 80", municipio: "Medellín", hora: "11:00", lat: 6.205027, lon: -75.590454 },
           ],
         },
         {
           factura: "990102", fecha, inicio: "15:00", fin: "17:30", modalidad: "Cortejo",
           destinos: [
-            { nombre: "Parroquia Santa Gertrudis", municipio: "Envigado", hora: "15:30" },
-            { nombre: "Cementerio Jardines Montesacro", municipio: "Itagüí", hora: "17:00" },
+            { nombre: "Parroquia Santa Gertrudis", direccion: "Carrera 42 # 37 Sur-20", municipio: "Envigado", hora: "15:30", lat: 6.169807, lon: -75.586961 },
+            { nombre: "Jardines Montesacro", direccion: "Autopista Sur", municipio: "Itagüí", hora: "17:00", lat: 6.160216, lon: -75.620493 },
           ],
         },
       ];
